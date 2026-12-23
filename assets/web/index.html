@@ -12,7 +12,9 @@
   <script src="__AICONNECT_SDK__" defer></script>
 </head>
 <body>
-  <aiconnect-chat variant="inline" credit
-    system="You answer questions about building Android and Flutter apps. Keep answers short and practical."></aiconnect-chat>
+  <aiconnect-chat variant="inline" credit mcp="/api/mcp" approval="ask"
+    heading="Ask your notes"
+    placeholder="Ask about your notes"
+    system="You help the user with the notes they keep in this app. Use the notes tools to find and read them before you answer, and say which note an answer comes from. Add a note only when the user asks you to. Keep answers short."></aiconnect-chat>
 </body>
 </html>

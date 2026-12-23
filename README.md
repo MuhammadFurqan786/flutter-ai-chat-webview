@@ -1,15 +1,23 @@
-# Flutter AI chat in a WebView
+# Notes with an AI chat, in Flutter
 
-A small Flutter app whose chat screen is an [AI Connect](https://github.com/tensorpass/aiconnect) `<aiconnect-chat>` page inside `webview_flutter`. The chat answers with the visitor's own AI account (AI Wallet, or a web sign in such as OpenRouter), so the app ships no API key and pays for no tokens.
+A small Flutter notes app with an **Ask AI** tab that can read your notes. The chat is an [AI Connect](https://github.com/tensorpass/aiconnect) `<aiconnect-chat>` page inside `webview_flutter`, and it answers with the user's own AI account (AI Wallet, or a web sign in such as OpenRouter). The app ships no API key and pays for no tokens. The notes reach the chat as MCP tools that the app serves itself, so they never leave the phone except as the tool results the user's own AI reads.
 
-<img src="docs/chat.png" width="280" alt="The chat screen on Android, with Install AI Wallet and Sign in with OpenRouter">
+<img src="docs/notes.png" width="260" alt="The Notes tab with four notes"> <img src="docs/chat.png" width="260" alt="The Ask AI tab, Ask your notes, with Install AI Wallet and Sign in with OpenRouter">
 
-## What it shows
+## How to use it
 
-- **A secure, stable origin for the page.** The app serves its page from its own assets on `http://127.0.0.1:8787` with a small `HttpServer` (`lib/local_site.dart`). A `file://` page from `loadFlutterAsset` has an opaque origin: no `crypto.subtle`, which the PKCE sign in needs, and no fixed address for the sign in to come back to. Loopback is a secure context, and the fixed port keeps the same origin, and so the same `sessionStorage`, across the round trip to the sign in page.
+1. **Notes tab.** Write notes with +, tap one to edit it, swipe it left to delete it (with Undo). They are saved on the phone. The first launch adds three sample notes.
+2. **Ask AI tab.** Connect an AI account once: install AI Wallet, or tap **Sign in with OpenRouter**. Then ask things like "What did I write about Compose?" or "Summarise my release checklist". The chat searches and reads your notes before it answers.
+3. **Adding notes from the chat.** Ask "Save a note about Hilt scopes". The chat shows an approval card first, and the note appears in the Notes tab once you allow it.
+
+## How it works
+
+- **The notes as MCP tools** (`lib/mcp/notes_mcp.dart`): `list_notes`, `search_notes`, `get_note` and `add_note`, served at `/api/mcp` over MCP's Streamable HTTP transport, in plain JSON with no session. The three read tools carry `readOnlyHint`, so they run without asking. `add_note` does not, so with `approval="ask"` the chat asks before every write.
+- **A secure, stable origin for the page** (`lib/local_site.dart`): the page is served from the app's assets on `http://127.0.0.1:8787` by a small `HttpServer`. A `file://` page from `loadFlutterAsset` has an opaque origin: no `crypto.subtle`, which the PKCE sign in needs, and no fixed address for the sign in to come back to. Loopback is a secure context, and the fixed port keeps the same origin, and so the same `sessionStorage`, across the round trip to the sign in page.
+- **Only this app's WebView can reach the notes.** Any app on the phone can open a connection to 127.0.0.1, so `/api/mcp` answers only a request that carries a random key made at each launch. The app puts the key in a cookie in its own WebView and nowhere else, and the server also checks that the request comes from the page's own origin. Without the key the answer is 403.
 - **Cleartext for loopback only.** `network_security_config.xml` allows plain HTTP to `127.0.0.1` and nothing else.
-- **Sign in stays in the WebView.** Web pages, including the sign in and its return, stay in the WebView. `intent:`, `mailto:`, `market:` and similar links go to the system, and `javascript:` and `file:` links are dropped (`lib/route.dart`).
-- **Back button.** Android back walks back through the chat's own pages before it leaves the app.
+- **Links.** Web pages, including the sign in and its return, stay in the WebView. `intent:`, `mailto:`, `market:` and similar links go to the system, and `javascript:` and `file:` links are dropped (`lib/route.dart`).
+- **Back button.** Android back walks back through the chat's own pages, then to Notes, then out.
 - **Debugging.** Debug builds turn on WebView debugging, so `chrome://inspect` attaches to the chat page.
 
 ## Run it
@@ -19,7 +27,7 @@ flutter pub get
 flutter run
 ```
 
-Flutter 3.44, `webview_flutter` 4.14. Tested on an Android 16 emulator with Android System WebView 159. The iOS project is the Flutter default and is not tested yet.
+Flutter 3.44, `webview_flutter` 4.14. Tested on an Android 16 emulator with Android System WebView 159: the notes screens by hand, and the tools with AI Connect's own MCP client (`McpToolSource`) against the app's server. The iOS project is the Flutter default and is not tested yet.
 
 ## Known issue: web sign in in `webview_flutter` on Android
 
@@ -48,7 +56,7 @@ Both runs return a made-up `code` with the sign in's real `state`, so the PR sid
 flutter test
 ```
 
-`test/route_test.dart` covers where each link goes. `test/local_site_test.dart` starts the loopback server and checks the page, the sign in return with its query, and the refusals.
+`test/notes_mcp_test.dart` covers the handshake, the tool list and its hints, and each tool. `test/local_site_test.dart` starts the loopback server and checks the page, the sign in return, the key and origin checks on the tools, and the refusals. `test/route_test.dart` covers where each link goes.
 
 ## License
 
