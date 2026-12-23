@@ -139,9 +139,29 @@ class _HomeScreenState extends State<HomeScreen> {
 WebViewController _chatController(Uri home) {
   final controller = WebViewController()
     ..setJavaScriptMode(JavaScriptMode.unrestricted)
-    ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: _route))
-    ..loadRequest(home);
+    ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: _route));
+  // The page loads only once the WebView is single window, so a sign in never starts in a popup.
+  _singleWindow(controller).whenComplete(() => controller.loadRequest(home));
   return controller;
+}
+
+const _singleWindowChannel = MethodChannel(
+  'dev.furqan.ask_webview/single_window',
+);
+
+// On Android, turns off the multiple windows webview_flutter turns on, which lose AI Connect's web sign in
+// (SingleWindowPlugin.kt says how). Other platforms need nothing.
+Future<void> _singleWindow(WebViewController controller) async {
+  final platform = controller.platform;
+  if (platform is! AndroidWebViewController) return;
+  try {
+    await _singleWindowChannel.invokeMethod<void>(
+      'singleWindow',
+      platform.webViewIdentifier,
+    );
+  } on PlatformException catch (error) {
+    debugPrint('Could not turn multiple windows off: ${error.message}');
+  }
 }
 
 // The page, its sign in pages and their returns stay in the WebView, since the sign in must come back

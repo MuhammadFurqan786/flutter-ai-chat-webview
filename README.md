@@ -29,18 +29,20 @@ flutter run
 
 Flutter 3.44, `webview_flutter` 4.14. Tested on an Android 16 emulator with Android System WebView 159: the notes screens by hand, and the tools with AI Connect's own MCP client (`McpToolSource`) against the app's server. The iOS project is the Flutter default and is not tested yet.
 
-## Known issue: web sign in in `webview_flutter` on Android
+## Web sign in and webview_flutter's multiple windows
 
-`webview_flutter_android` turns multiple windows on for every WebView. In AI Connect 0.1.26 that sends the web sign in down the popup path, the sign in replaces the page, and the visitor comes back with `?code=` in the address and no account. Reported in [tensorpass/aiconnect#1134](https://github.com/tensorpass/aiconnect/issues/1134), fix in [tensorpass/aiconnect#1135](https://github.com/tensorpass/aiconnect/pull/1135).
+`webview_flutter_android` turns multiple windows on for every WebView. With AI Connect 0.1.26 that sends the web sign in down the popup path: the sign in replaces the page, and the user comes back with `?code=` in the address and no account ([tensorpass/aiconnect#1134](https://github.com/tensorpass/aiconnect/issues/1134)).
 
-This app was used to check that fix on a real WebView. To run it against a local build of the SDK:
+The app turns multiple windows off for its chat WebView before the page loads (`SingleWindowPlugin.kt`, through the plugin's `WebViewFlutterAndroidExternalApi`). `window.open` then answers the page's own window, and AI Connect signs in through the page and finishes on its return, which works with the released SDK. Links with `target="_blank"` open in the same WebView, where the back button brings the chat back.
+
+The SDK side of the fix is [tensorpass/aiconnect#1135](https://github.com/tensorpass/aiconnect/pull/1135). This app was used to check it on a real WebView, at commit 07ffd05, before the app turned multiple windows off. To repeat that check, check out 07ffd05 and run it against a local build of the SDK:
 
 ```bash
 # in a clone of tensorpass/aiconnect, on the branch to test
 npm ci && npm run build
 cp packages/elements/dist/aiconnect-elements.js <this repo>/assets/web/sdk/
 
-# here
+# here, at 07ffd05
 flutter run --dart-define=AICONNECT_SDK=/sdk/aiconnect-elements.js
 ```
 
