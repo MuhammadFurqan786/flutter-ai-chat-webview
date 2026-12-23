@@ -27,6 +27,14 @@ flutter pub get
 flutter run
 ```
 
+To answer without an AI account of your own, give the build your TensorPass site key. It turns on 3 free answers a day and Sign in with TensorPass, and works on `http://127.0.0.1`. Get one at https://plan.tensorpass.app/sites (it starts with `tpk_` and is public, but use your own):
+
+```bash
+flutter run --dart-define=AICONNECT_SITE_KEY=tpk_...
+```
+
+Without a key, the chat needs AI Wallet or an OpenRouter account with credits. AI Connect's Web Components always ask OpenRouter for `openrouter/auto`, so OpenRouter's free models are not reachable from them.
+
 Flutter 3.44, `webview_flutter` 4.14. Tested on an Android 16 emulator with Android System WebView 159: the notes screens by hand, and the tools with AI Connect's own MCP client (`McpToolSource`) against the app's server. The iOS project is the Flutter default and is not tested yet.
 
 ## Web sign in and webview_flutter's multiple windows

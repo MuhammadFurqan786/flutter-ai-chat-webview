@@ -33,6 +33,10 @@ class LocalSite {
         'https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.26/dist/aiconnect-elements.js',
   );
 
+  // The site's public TensorPass key (tpk_...), which turns on 3 free answers a day and Sign in with TensorPass.
+  // It is public by design, but each developer should use their own: --dart-define=AICONNECT_SITE_KEY=tpk_...
+  static const String siteKey = String.fromEnvironment('AICONNECT_SITE_KEY');
+
   final HttpServer _server;
   final NotesMcp? _mcp;
 
@@ -86,7 +90,10 @@ class LocalSite {
         data.lengthInBytes,
       );
       if (path == '/index.html') {
-        final html = utf8.decode(bytes).replaceAll('__AICONNECT_SDK__', sdkUrl);
+        final html = utf8
+            .decode(bytes)
+            .replaceAll('__AICONNECT_SDK__', sdkUrl)
+            .replaceAll('__AICONNECT_SITE_KEY__', _attribute(siteKey));
         bytes = utf8.encode(html);
       }
       response.headers.contentType = _typeOf(path);
@@ -154,6 +161,10 @@ class LocalSite {
     }
     return diff == 0;
   }
+
+  // Only the characters a tpk_ key holds, so a key never breaks out of its HTML attribute.
+  static String _attribute(String value) =>
+      value.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
 
   static ContentType _typeOf(String path) {
     if (path.endsWith('.html')) return ContentType.html;

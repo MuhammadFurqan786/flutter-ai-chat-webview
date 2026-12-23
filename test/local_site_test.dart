@@ -53,6 +53,8 @@ void main() {
     expect(body, contains('<aiconnect-chat'));
     expect(body, contains(LocalSite.sdkUrl));
     expect(body, isNot(contains('__AICONNECT_SDK__')));
+    // No key in a default build: the attribute is empty, which the SDK reads as no key.
+    expect(body, contains('data-site-key=""'));
   });
 
   test('the sign in return, with its query, gets the same page', () async {
